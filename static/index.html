@@ -563,18 +563,38 @@ async function removeBG() {
             }
         );
 
-        if (!response.ok) {
+       
+const responseText = await response.text();
 
-            let errorMessage = "AI प्रोसेसिंग असफल हुई।";
+let errorData = null;
 
-            try {
-                const errorData = await response.json();
-                errorMessage =
-                    errorData.detail || errorMessage;
-            } catch (_) {}
+if (responseText) {
+    try {
+        errorData = JSON.parse(responseText);
+    } catch (e) {
+        errorData = null;
+    }
+}
 
-            throw new Error(errorMessage);
-        }
+if (!response.ok) {
+
+    const errorMessage =
+        errorData?.detail ||
+        responseText ||
+        "Server Error: HTTP " + response.status;
+
+    throw new Error(
+        "HTTP " + response.status + ": " + errorMessage
+    );
+}
+
+if (!response.headers.get("content-type")?.includes("image/")) {
+    throw new Error(
+        "सर्वर ने इमेज नहीं भेजी। जवाब: " +
+        (responseText || "खाली Response")
+    );
+}
+
 
         progress(80);
         message("AI परिणाम प्राप्त हो रहा है...");
