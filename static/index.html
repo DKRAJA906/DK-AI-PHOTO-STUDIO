@@ -1,1 +1,972 @@
-a
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DK Passport Photo Maker</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#101827;color:white;
+ font-family:Arial,sans-serif;
+}
+header{
+ background:linear-gradient(110deg,#063d76,#087e91);
+ padding:22px 12px;text-align:center;
+ border-bottom:3px solid #22d3ee;
+}
+header h1{margin:0;font-size:25px}
+header p{margin:8px 0 0;color:#d9f5ff}
+.container{max-width:1100px;margin:auto;padding:15px}
+.panel{
+ background:#1d293b;border:1px solid #34445c;
+ border-radius:14px;padding:17px;margin-bottom:16px;
+}
+h3{margin-top:0;color:#55dcff}
+button,.filelabel{
+ border:0;border-radius:9px;padding:12px 16px;
+ background:#087fcb;color:white;font-size:15px;
+ font-weight:bold;cursor:pointer;margin:4px;
+}
+button:hover,.filelabel:hover{filter:brightness(1.2)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.green{background:#07965e}
+.red{background:#c43e48}
+.dark{background:#45556c}
+input[type=file]{display:none}
+input[type=color]{width:55px;height:40px;vertical-align:middle}
+input[type=range]{width:100%;accent-color:#19baff}
+select{
+ padding:12px;width:100%;background:#101b2b;color:white;
+ border:1px solid #53647b;border-radius:8px;font-size:15px;
+}
+label{display:block;margin:12px 0 6px;color:#c7e4f2}
+.grid{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:12px;
+}
+.preview{
+ display:flex;justify-content:center;align-items:center;
+ min-height:320px;padding:12px;background:#0d1420;
+ border-radius:12px;overflow:hidden;
+}
+#preview{max-width:100%;max-height:470px;object-fit:contain}
+.status{
+ background:#0d1b2c;padding:13px;border-radius:8px;
+ color:#8deaff;margin-top:10px;overflow-wrap:anywhere;
+}
+.progress{
+ height:9px;background:#35465c;border-radius:20px;
+ overflow:hidden;margin-top:10px;
+}
+#progressBar{
+ height:100%;width:0%;background:#13d5a1;
+ transition:width .2s;
+}
+.small{font-size:12px;color:#9fb4c9;line-height:1.6}
+.sheet-box{
+ background:#26364a;padding:12px;border-radius:10px;
+ overflow:auto;
+}
+#sheetPreview{
+ display:block;width:100%;max-width:550px;height:auto;
+ background:white;margin:10px auto;
+ border:2px solid #19baff;border-radius:4px;
+}
+.sheet-options{
+ display:grid;grid-template-columns:repeat(3,1fr);gap:10px;
+}
+.sheet-option{
+ background:#263c55;border:2px solid #455a72;
+ border-radius:10px;padding:13px 5px;text-align:center;
+ cursor:pointer;
+}
+.sheet-option.active{
+ border-color:#16d6a0;background:#075b51;
+}
+.sheet-option strong{display:block;font-size:26px}
+.sheet-option span{font-size:12px;color:#c4d8e9}
+footer{text-align:center;padding:20px;color:#8ba5bd;font-size:13px}
+@media(max-width:600px){
+ .grid{grid-template-columns:1fr}
+ header h1{font-size:21px}
+ .container{padding:9px}
+ .panel{padding:12px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>DK PASSPORT PHOTO MAKER</h1>
+<p>Professional Photo Studio | AI Background Remover</p>
+</header>
+
+<div class="container">
+
+<!-- UPLOAD -->
+
+<div class="panel">
+<h3>01. फोटो अपलोड करें</h3>
+
+<label class="filelabel" for="upload">📷 फोटो चुनें</label>
+<input type="file" id="upload" accept="image/*">
+
+<button class="dark" onclick="resetPhoto()">रीसेट</button>
+
+<div class="status" id="status">
+अभी कोई फोटो अपलोड नहीं की गई है।
+</div>
+
+<div class="progress">
+<div id="progressBar"></div>
+</div>
+</div>
+
+<!-- EDITOR -->
+
+<div class="panel">
+<h3>02. फोटो एडिटिंग</h3>
+
+<div class="preview">
+<canvas id="preview" width="700" height="900"></canvas>
+</div>
+
+<div class="grid">
+<div>
+<label>फोटो साइज</label>
+<select id="size">
+<option value="35,45">35 × 45 mm</option>
+<option value="30,40" selected>30 × 40 mm</option>
+<option value="25,35">25 × 35 mm</option>
+<option value="40,50">40 × 50 mm</option>
+<option value="50,50">50 × 50 mm</option>
+</select>
+</div>
+
+<div>
+<label>बैकग्राउंड रंग</label>
+<select id="bg">
+<option value="#ffffff">सफेद</option>
+<option value="#b9ddff">हल्का नीला</option>
+<option value="#0080ff">नीला</option>
+<option value="#e60000">लाल</option>
+<option value="#00a650">हरा</option>
+<option value="#f5e5c8">क्रीम</option>
+<option value="transparent">पारदर्शी</option>
+<option value="custom">अपना रंग</option>
+</select>
+<input type="color" id="customColor" value="#ffffff">
+</div>
+</div>
+
+<label>फोटो Zoom</label>
+<input type="range" id="zoom" min="0.5" max="2.5" step="0.05" value="1">
+
+<label>Horizontal Position</label>
+<input type="range" id="xpos" min="-100" max="100" value="0">
+
+<label>Vertical Position</label>
+<input type="range" id="ypos" min="-100" max="100" value="0">
+
+<label>फोटो Rotation</label>
+<input type="range" id="rotate" min="-20" max="20" value="0">
+
+<label>
+<input type="checkbox" id="border" checked>
+ काला बॉर्डर लगाएं
+</label>
+
+<button class="green" id="removeBtn" onclick="removeBG()">
+✂️ AI बैकग्राउंड हटाएं
+</button>
+
+<button class="dark" onclick="restoreBG()">Original फोटो</button>
+<button onclick="renderPreview()">फोटो अपडेट करें</button>
+</div>
+
+<!-- A4 SHEET -->
+
+<div class="panel">
+<h3>03. A4 फोटो शीट</h3>
+
+<p class="small">
+यहां हमेशा एक लाइन में 6 फोटो रहेंगी। आप कुल 6, 12 या 18 फोटो चुन सकते हैं।
+</p>
+
+<label>कुल फोटो संख्या चुनें</label>
+
+<div class="sheet-options">
+
+<div class="sheet-option active" id="opt6" onclick="selectCount(6)">
+<strong>6</strong>
+<span>1 लाइन</span>
+</div>
+
+<div class="sheet-option" id="opt12" onclick="selectCount(12)">
+<strong>12</strong>
+<span>2 लाइन</span>
+</div>
+
+<div class="sheet-option" id="opt18" onclick="selectCount(18)">
+<strong>18</strong>
+<span>3 लाइन</span>
+</div>
+
+</div>
+
+<input type="hidden" id="count" value="6">
+
+<div class="grid">
+<div>
+<label>फोटो के बीच गैप</label>
+<select id="gap">
+<option value="1">1 mm</option>
+<option value="2" selected>2 mm</option>
+<option value="3">3 mm</option>
+</select>
+</div>
+
+<div>
+<label>पेपर साइज</label>
+<select disabled>
+<option>A4 Portrait (210 × 297 mm)</option>
+</select>
+</div>
+</div>
+
+<button class="green" onclick="makeSheet()">
+📄 A4 शीट बनाएं
+</button>
+
+<div class="status" id="sheetStatus">
+अभी A4 शीट तैयार नहीं है।
+</div>
+
+<div class="sheet-box">
+<canvas id="sheetPreview"></canvas>
+</div>
+
+<button class="green" onclick="downloadPNG()">⬇ PNG डाउनलोड</button>
+<button class="green" onclick="downloadPDF()">⬇ A4 PDF डाउनलोड</button>
+<button class="dark" onclick="printSheet()">🖨 A4 प्रिंट करें</button>
+
+<p class="small">
+प्रिंट सेटिंग: Paper A4, Scale 100% / Actual Size,
+Fit to Page बंद रखें।
+</p>
+</div>
+
+</div>
+
+<footer>
+DK JAN SUVIDHA KENDRA<br>
+Professional Passport Photo Maker
+</footer>
+
+<script type="module">
+
+// ======================================
+// DK PASSPORT PHOTO MAKER
+// ======================================
+
+let originalImage = null;
+let originalFile = null;
+let editedImage = null;
+let removeBackgroundFunction = null;
+let sheetReady = false;
+
+const $ = id => document.getElementById(id);
+
+const canvas = $("preview");
+const ctx = canvas.getContext("2d");
+
+const sheet = $("sheetPreview");
+const sctx = sheet.getContext("2d");
+
+const DPI = 300;
+const MM = DPI / 25.4;
+
+let selectedCount = 6;
+
+// ======================================
+// STATUS
+// ======================================
+
+function message(text) {
+    $("status").textContent = text;
+}
+
+function progress(value) {
+    $("progressBar").style.width = value + "%";
+}
+
+// ======================================
+// IMAGE LOADER
+// ======================================
+
+function loadImage(blob) {
+    return new Promise((resolve, reject) => {
+
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+
+        img.onload = () => {
+            URL.revokeObjectURL(url);
+            resolve(img);
+        };
+
+        img.onerror = () => {
+            URL.revokeObjectURL(url);
+            reject(new Error("फोटो लोड नहीं हो सकी।"));
+        };
+
+        img.src = url;
+    });
+}
+
+// ======================================
+// PHOTO UPLOAD
+// ======================================
+
+$("upload").addEventListener("change", async e => {
+
+    const file = e.target.files[0];
+
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+        message("कृपया सही फोटो चुनें।");
+        return;
+    }
+
+    if (file.size > 20 * 1024 * 1024) {
+        message("20 MB से छोटी फोटो चुनें।");
+        return;
+    }
+
+    try {
+
+        message("फोटो लोड हो रही है...");
+        progress(10);
+
+        originalFile = file;
+        originalImage = await loadImage(file);
+        editedImage = originalImage;
+
+        $("zoom").value = 1;
+        $("xpos").value = 0;
+        $("ypos").value = 0;
+        $("rotate").value = 0;
+
+        renderPreview();
+
+        sheetReady = false;
+
+        $("sheetStatus").textContent =
+            "फोटो अपलोड हो गई। A4 शीट बनाएं।";
+
+        progress(100);
+        message("फोटो सफलतापूर्वक अपलोड हो गई।");
+
+    } catch (error) {
+
+        message(error.message);
+        progress(0);
+
+    }
+
+});
+
+// ======================================
+// PHOTO SIZE
+// ======================================
+
+function getDimensions() {
+
+    const values = $("size").value.split(",");
+
+    return {
+        w: Number(values[0]),
+        h: Number(values[1])
+    };
+}
+
+// ======================================
+// BACKGROUND COLOR
+// ======================================
+
+function getBackground() {
+
+    const value = $("bg").value;
+
+    if (value === "custom") {
+        return $("customColor").value;
+    }
+
+    return value;
+}
+
+// ======================================
+// DRAW PHOTO
+// ======================================
+
+function drawPhoto(target, source, bg, border) {
+
+    const width = target.canvas.width;
+    const height = target.canvas.height;
+
+    target.clearRect(0, 0, width, height);
+
+    if (bg !== "transparent") {
+        target.fillStyle = bg;
+        target.fillRect(0, 0, width, height);
+    }
+
+    if (!source) return;
+
+    const zoom = Number($("zoom").value);
+
+    const rotate =
+        Number($("rotate").value) * Math.PI / 180;
+
+    const xp = Number($("xpos").value) / 100;
+    const yp = Number($("ypos").value) / 100;
+
+    const scale = Math.max(
+        width / source.width,
+        height / source.height
+    ) * zoom;
+
+    const sw = source.width * scale;
+    const sh = source.height * scale;
+
+    target.save();
+
+    target.beginPath();
+    target.rect(0, 0, width, height);
+    target.clip();
+
+    target.translate(
+        width / 2 + xp * width * 0.35,
+        height / 2 + yp * height * 0.35
+    );
+
+    target.rotate(rotate);
+
+    target.drawImage(
+        source,
+        -sw / 2,
+        -sh / 2,
+        sw,
+        sh
+    );
+
+    target.restore();
+
+    if (border) {
+
+        target.strokeStyle = "#000000";
+        target.lineWidth = Math.max(3, width * 0.008);
+
+        target.strokeRect(
+            target.lineWidth / 2,
+            target.lineWidth / 2,
+            width - target.lineWidth,
+            height - target.lineWidth
+        );
+    }
+}
+
+// ======================================
+// PREVIEW
+// ======================================
+
+function renderPreview() {
+
+    if (!editedImage) return;
+
+    const {w,h} = getDimensions();
+
+    canvas.width = 700;
+    canvas.height = Math.round(700 * h / w);
+
+    drawPhoto(
+        ctx,
+        editedImage,
+        getBackground(),
+        $("border").checked
+    );
+
+    sheetReady = false;
+
+    $("sheetStatus").textContent =
+        "फोटो में बदलाव हुआ है। नई A4 शीट बनाएं।";
+}
+
+// ======================================
+// LIVE EDITING
+// ======================================
+
+[
+    "size",
+    "bg",
+    "customColor",
+    "zoom",
+    "xpos",
+    "ypos",
+    "rotate",
+    "border"
+].forEach(id => {
+
+    $(id).addEventListener("input", renderPreview);
+    $(id).addEventListener("change", renderPreview);
+
+});
+
+// ======================================
+// AI BACKGROUND REMOVER
+// ======================================
+
+async function removeBG() {
+
+    if (!originalImage || !originalFile) {
+        message("पहले फोटो अपलोड करें।");
+        return;
+    }
+
+    const btn = $("removeBtn");
+
+    btn.disabled = true;
+    btn.textContent = "AI काम कर रहा है...";
+
+    try {
+
+        message("AI मॉड्यूल लोड हो रहा है...");
+        progress(5);
+
+        if (!removeBackgroundFunction) {
+
+            const module = await import(
+                "https://esm.sh/@imgly/background-removal@1.5.6"
+            );
+
+            removeBackgroundFunction = module.removeBackground;
+        }
+
+        message("AI मॉडल डाउनलोड / तैयार हो रहा है...");
+        progress(15);
+
+        const result = await removeBackgroundFunction(
+            originalFile,
+            {
+                model: "medium",
+
+                output: {
+                    format: "image/png",
+                    quality: 0.95
+                },
+
+                progress: (key, current, total) => {
+
+                    if (total > 0) {
+
+                        const percent = Math.min(
+                            95,
+                            20 + current / total * 75
+                        );
+
+                        progress(percent);
+
+                        message(
+                            "AI प्रोसेसिंग: " +
+                            Math.round(current / total * 100) +
+                            "%"
+                        );
+                    }
+                }
+            }
+        );
+
+        editedImage = await loadImage(result);
+
+        $("bg").value = "#ffffff";
+
+        renderPreview();
+
+        progress(100);
+        message("सफलता! AI ने बैकग्राउंड हटा दिया है।");
+
+    } catch (error) {
+
+        console.error(error);
+
+        message("AI त्रुटि: " + error.message);
+        progress(0);
+
+    } finally {
+
+        btn.disabled = false;
+        btn.textContent = "✂️ AI बैकग्राउंड हटाएं";
+
+    }
+}
+
+// ======================================
+// RESTORE ORIGINAL
+// ======================================
+
+function restoreBG() {
+
+    if (!originalImage) return;
+
+    editedImage = originalImage;
+    $("bg").value = "#ffffff";
+
+    renderPreview();
+
+    message("Original फोटो वापस आ गई।");
+}
+
+// ======================================
+// PHOTO COUNT SELECTION
+// ======================================
+
+function selectCount(count) {
+
+    selectedCount = count;
+    $("count").value = count;
+
+    [6,12,18].forEach(n => {
+
+        $("opt" + n).classList.toggle(
+            "active",
+            n === count
+        );
+    });
+
+    sheetReady = false;
+
+    $("sheetStatus").textContent =
+        count + " फोटो चुनी गई हैं। अब A4 शीट बनाएं।";
+}
+
+// ======================================
+// CREATE A4 SHEET
+// FIXED SIX PHOTOS PER ROW
+// ======================================
+
+function makeSheet() {
+
+    try {
+
+        if (!editedImage) {
+
+            $("sheetStatus").textContent =
+                "पहले फोटो अपलोड करें।";
+
+            return;
+        }
+
+        const {w,h} = getDimensions();
+
+        // A4 300 DPI
+        const pageW = Math.round(210 * MM);
+        const pageH = Math.round(297 * MM);
+
+        sheet.width = pageW;
+        sheet.height = pageH;
+
+        // White A4 background
+        sctx.fillStyle = "#ffffff";
+        sctx.fillRect(0, 0, pageW, pageH);
+
+        // FIXED SIX COLUMNS
+        const columns = 6;
+
+        const count = Number($("count").value);
+
+        // 6=1 row, 12=2 rows, 18=3 rows
+        const rows = count / 6;
+
+        const gap = Number($("gap").value) * MM;
+
+        // Actual photo dimensions
+        const photoW = w * MM;
+        const photoH = h * MM;
+
+        // 6 photos + gaps + 5mm margins
+        const totalW =
+            columns * photoW +
+            (columns - 1) * gap;
+
+        const totalH =
+            rows * photoH +
+            (rows - 1) * gap;
+
+        const margin = 5 * MM;
+
+        // Check paper fit
+        if (
+            totalW > pageW - 2 * margin ||
+            totalH > pageH - 2 * margin
+        ) {
+
+            sheetReady = false;
+
+            $("sheetStatus").textContent =
+                "यह फोटो साइज 6 फोटो प्रति लाइन के साथ A4 में फिट नहीं हो रहा। " +
+                "30 × 40 mm या 25 × 35 mm चुनें।";
+
+            return;
+        }
+
+        // Center sheet
+        const startX = (pageW - totalW) / 2;
+        const startY = 5*MM;
+
+        // Prepare individual photo
+        const temp = document.createElement("canvas");
+
+        temp.width = Math.round(photoW);
+        temp.height = Math.round(photoH);
+
+        const tctx = temp.getContext("2d");
+
+        drawPhoto(
+            tctx,
+            editedImage,
+            getBackground(),
+            $("border").checked
+        );
+
+        // Draw all photos
+        for (let i = 0; i < count; i++) {
+
+            const row = Math.floor(i / 6);
+            const col = i % 6;
+
+            const x =
+                startX + col * (photoW + gap);
+
+            const y =
+                startY + row * (photoH + gap);
+
+            sctx.drawImage(
+                temp,
+                Math.round(x),
+                Math.round(y),
+                Math.round(photoW),
+                Math.round(photoH)
+            );
+        }
+
+        sheetReady = true;
+
+        $("sheetStatus").textContent =
+            "A4 शीट तैयार! " +
+            count + " फोटो | 6 फोटो प्रति लाइन | " +
+            rows + " लाइन | 300 DPI";
+
+        $("sheetPreview").scrollIntoView({
+            behavior: "smooth",
+            block: "center"
+        });
+
+    } catch (error) {
+
+        console.error(error);
+
+        sheetReady = false;
+
+        $("sheetStatus").textContent =
+            "A4 त्रुटि: " + error.message;
+    }
+}
+
+// ======================================
+// DOWNLOAD PNG
+// ======================================
+
+function downloadPNG() {
+
+    if (!sheetReady) {
+        alert("पहले A4 शीट बनाएं।");
+        return;
+    }
+
+    sheet.toBlob(blob => {
+
+        if (!blob) {
+            alert("PNG तैयार नहीं हो सकी।");
+            return;
+        }
+
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+
+        a.href = url;
+        a.download = "DK-Passport-Photo-A4.png";
+
+        a.click();
+
+        setTimeout(() => URL.revokeObjectURL(url), 3000);
+
+    }, "image/png");
+}
+
+// ======================================
+// DOWNLOAD PDF
+// ======================================
+
+async function downloadPDF() {
+
+    if (!sheetReady) {
+        alert("पहले A4 शीट बनाएं।");
+        return;
+    }
+
+    try {
+
+        const {jsPDF} = await import(
+            "https://esm.sh/jspdf@2.5.2"
+        );
+
+        const pdf = new jsPDF({
+            orientation: "portrait",
+            unit: "mm",
+            format: "a4",
+            compress: true
+        });
+
+        const data = sheet.toDataURL("image/jpeg", 0.98);
+
+        pdf.addImage(data, "JPEG", 0, 0, 210, 297);
+
+        pdf.save("DK-Passport-Photo-A4.pdf");
+
+    } catch (error) {
+
+        alert("PDF त्रुटि: " + error.message);
+
+    }
+}
+
+// ======================================
+// PRINT A4
+// ======================================
+
+function printSheet() {
+
+    if (!sheetReady) {
+        alert("पहले A4 शीट बनाएं।");
+        return;
+    }
+
+    const data = sheet.toDataURL("image/png");
+
+    const win = window.open("", "_blank");
+
+    if (!win) {
+        alert("ब्राउज़र में Popup की अनुमति दें।");
+        return;
+    }
+
+    win.document.write(`
+    <!DOCTYPE html>
+    <html>
+    <head>
+    <title>DK A4 Photo Print</title>
+
+    <style>
+    @page {
+        size: A4 portrait;
+        margin: 0;
+    }
+
+    * {box-sizing:border-box}
+
+    html,body {
+        margin:0;
+        padding:0;
+        width:210mm;
+        height:297mm;
+    }
+
+    img {
+        display:block;
+        width:210mm;
+        height:297mm;
+    }
+    </style>
+
+    </head>
+
+    <body>
+
+    <img id="printImage" src="${data}">
+
+    <script>
+    document.getElementById("printImage").onload = function() {
+        setTimeout(function() {
+            window.print();
+        },500);
+    };
+    <\/script>
+
+    </body>
+    </html>
+    `);
+
+    win.document.close();
+}
+
+// ======================================
+// RESET
+// ======================================
+
+function resetPhoto() {
+
+    originalImage = null;
+    originalFile = null;
+    editedImage = null;
+
+    $("upload").value = "";
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    sctx.clearRect(0, 0, sheet.width, sheet.height);
+
+    sheetReady = false;
+
+    progress(0);
+
+    message("फोटो रीसेट हो गई।");
+
+    $("sheetStatus").textContent =
+        "अभी A4 शीट तैयार नहीं है।";
+}
+
+// ======================================
+// CONNECT HTML BUTTONS
+// ======================================
+
+Object.assign(window, {
+    selectCount,
+    makeSheet,
+    downloadPNG,
+    downloadPDF,
+    printSheet,
+    removeBG,
+    restoreBG,
+    renderPreview,
+    resetPhoto
+});
+
+</script>
+
+</body>
+</html>
