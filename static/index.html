@@ -531,6 +531,7 @@ function renderPreview() {
 // AI BACKGROUND REMOVER
 // ======================================
 
+
 async function removeBG() {
 
     if (!originalImage || !originalFile) {
@@ -545,66 +546,59 @@ async function removeBG() {
 
     try {
 
-        message("AI मॉड्यूल लोड हो रहा है...");
-        progress(5);
+        message("DK AI सर्वर से कनेक्शन हो रहा है...");
+        progress(10);
 
-        if (!removeBackgroundFunction) {
+        const formData = new FormData();
+        formData.append("file", originalFile);
 
-            const module = await import(
-                "https://esm.sh/@imgly/background-removal@1.5.6"
-            );
+        progress(25);
+        message("फोटो AI सर्वर पर भेजी जा रही है...");
 
-            removeBackgroundFunction = module.removeBackground;
-        }
-
-        message("AI मॉडल डाउनलोड / तैयार हो रहा है...");
-        progress(15);
-
-        const result = await removeBackgroundFunction(
-            originalFile,
+        const response = await fetch(
+            "/api/remove-background",
             {
-                model: "medium",
-
-                output: {
-                    format: "image/png",
-                    quality: 0.95
-                },
-
-                progress: (key, current, total) => {
-
-                    if (total > 0) {
-
-                        const percent = Math.min(
-                            95,
-                            20 + current / total * 75
-                        );
-
-                        progress(percent);
-
-                        message(
-                            "AI प्रोसेसिंग: " +
-                            Math.round(current / total * 100) +
-                            "%"
-                        );
-                    }
-                }
+                method: "POST",
+                body: formData
             }
         );
 
-        editedImage = await loadImage(result);
+        if (!response.ok) {
+
+            let errorMessage = "AI प्रोसेसिंग असफल हुई।";
+
+            try {
+                const errorData = await response.json();
+                errorMessage =
+                    errorData.detail || errorMessage;
+            } catch (_) {}
+
+            throw new Error(errorMessage);
+        }
+
+        progress(80);
+        message("AI परिणाम प्राप्त हो रहा है...");
+
+        const resultBlob = await response.blob();
+
+        if (!resultBlob.type.includes("image")) {
+            throw new Error("सर्वर ने सही PNG परिणाम नहीं भेजा।");
+        }
+
+        editedImage = await loadImage(resultBlob);
 
         $("bg").value = "#ffffff";
 
         renderPreview();
 
         progress(100);
-        message("सफलता! AI ने बैकग्राउंड हटा दिया है।");
+        message("सफलता! DK AI ने बैकग्राउंड हटा दिया।");
 
     } catch (error) {
 
         console.error(error);
 
-        message("AI त्रुटि: " + error.message);
+        message("त्रुटि: " + error.message);
         progress(0);
 
     } finally {
